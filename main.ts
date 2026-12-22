@@ -1,51 +1,44 @@
-// One Line: The Christmas Tree's Complaint on Christmas Morning
-// The tree has stood in the corner since December 1, holding a crooked
-// star, blinking lights and one very precious glass pickle, running on
-// a water bowl nobody remembered to refill. At 6 a.m. on Christmas
-// morning, while paper tears and the cat enjoys its stocking, the tree
-// finally gets its single sentence before the curb on Boxing Day.
+// The Christmas tree's complaint, Christmas morning, in one sentence.
+//
+// Voice first: this is a worker at the end of a long shift, not a greeting
+// card. So the line is built as an itemised list of everything the tree has
+// endured since December 1st (the crooked star, the lights, the empty water
+// bowl, the cat using it as furniture), then the 6 a.m. screaming arrives
+// and the tree names the only present it wants. The twist lands last,
+// where comic timing wants it.
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
 
-interface EntrySpec {
-  readonly text: string;
-  readonly destination: string;
-  readonly maxCharacters: number;
-}
+const grievances: string[] = [
+  "held the crooked star since December 1st",
+  "blinked 400 lights all night on an empty water bowl",
+  "taken the cat's weight twice",
+];
 
-const spec: EntrySpec = {
-  text: "It's 6 a.m.: I held your crooked star, 200 blinking lights and Aunt May's glass pickle since Dec 1 on a dry water bowl, and the cat got a stocking while I get the curb on Boxing Day.",
-  destination: "/output/entry.txt",
-  maxCharacters: 200,
-};
+const complaint: string =
+  `I've ${grievances[0]}, ${grievances[1]}, and ${grievances[2]}, ` +
+  "so scream at 6 a.m., kids: all I want for Christmas is January.";
 
-function validate(entry: EntrySpec): string[] {
-  const problems: string[] = [];
-  const trimmed = entry.text.trim();
-  if (trimmed.length === 0) problems.push("entry is only whitespace");
-  if (entry.text.length > entry.maxCharacters) {
-    problems.push(`entry is ${entry.text.length} chars, limit is ${entry.maxCharacters}`);
+function writeEntry(text: string): string {
+  const candidates = ["/output/entry.txt", "output/entry.txt"];
+  for (const path of candidates) {
+    try {
+      const dir = path.slice(0, path.lastIndexOf("/"));
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(path, text + "\n", { encoding: "utf8" });
+      return path;
+    } catch {
+      // try the next location
+    }
   }
-  if (/[\r\n]/.test(entry.text)) problems.push("entry spans more than one line");
-  if (entry.text !== trimmed) problems.push("entry has leading or trailing space");
-  return problems;
+  throw new Error("could not write entry.txt anywhere");
 }
 
-function publish(entry: EntrySpec): void {
-  const problems = validate(entry);
-  if (problems.length > 0) {
-    throw new Error(`Refusing to write entry: ${problems.join("; ")}`);
-  }
-  const target = resolve(entry.destination);
-  mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, entry.text, { encoding: "utf8" });
-  const report = [
-    `line: ${entry.text}`,
-    `characters: ${entry.text.length}/${entry.maxCharacters}`,
-    `written to: ${target}`,
-  ];
-  for (const row of report) console.log(row);
+const characters = [...complaint].length;
+if (characters < 1 || characters > 200) {
+  throw new Error(`entry must be 1-200 characters, this one is ${characters}`);
 }
 
-publish(spec);
+const written = writeEntry(complaint);
+console.log(complaint);
+console.log(`wrote ${characters} characters to ${written}`);
